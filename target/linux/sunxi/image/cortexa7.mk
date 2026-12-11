@@ -81,7 +81,8 @@ define Device/invizbox_invizbox-2
 	kmod-leds-gpio kmod-rtc-sunxi wpad-basic-mbedtls
   # The vendor eMMC layout needs a board-specific upgrade path.
   IMAGES :=
-  KERNEL_INITRAMFS := kernel-bin | gzip | fit gzip $$(DTS_DIR)/$$(SUNXI_DTS).dtb
+  # The zImage is already compressed. Avoid U-Boot's decompression size limit.
+  KERNEL_INITRAMFS := kernel-bin | fit none $$(DTS_DIR)/$$(SUNXI_DTS).dtb
   KERNEL_INITRAMFS_SUFFIX := .itb
 endef
 TARGET_DEVICES += invizbox_invizbox-2
