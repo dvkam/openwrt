@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 
 mod config;
+mod iot;
 mod vpn;
 
 use config::{Section, capture, checked_edits, radios, run, uci};
@@ -192,8 +193,14 @@ fn rpc(args: &[String]) -> Option<Result<Value>> {
 }
 
 fn main() -> std::process::ExitCode {
-    let args: Vec<_> = std::env::args().skip(1).collect();
-    let Some(result) = rpc(&args) else {
+    let mut args = std::env::args();
+    let program = args.next().unwrap_or_default();
+    let is_iot = std::path::Path::new(&program)
+        .file_name()
+        .is_some_and(|name| name == "invizbox.iot");
+    let args: Vec<_> = args.collect();
+    let response = if is_iot { iot::rpc(&args) } else { rpc(&args) };
+    let Some(result) = response else {
         return std::process::ExitCode::FAILURE;
     };
     let response = result.unwrap_or_else(|error| {

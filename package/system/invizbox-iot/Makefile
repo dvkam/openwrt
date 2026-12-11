@@ -3,7 +3,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=invizbox-iot
 PKG_VERSION:=1
-PKG_RELEASE:=1
+PKG_RELEASE:=2
 
 include $(INCLUDE_DIR)/package.mk
 
@@ -20,7 +20,7 @@ endef
 define Package/invizbox-iot/install
 	$(INSTALL_DIR) $(1)/usr/libexec/rpcd $(1)/usr/share/rpcd/acl.d \
 		$(1)/usr/share/luci/menu.d $(1)/www/luci-static/resources/view/invizbox
-	$(INSTALL_BIN) ./files/iot.py $(1)/usr/libexec/rpcd/invizbox.iot
+	ln -s invizbox.network $(1)/usr/libexec/rpcd/invizbox.iot
 	$(INSTALL_DATA) ./files/iot.acl.json $(1)/usr/share/rpcd/acl.d/invizbox-iot.json
 	$(INSTALL_DATA) ./files/iot.menu.json $(1)/usr/share/luci/menu.d/invizbox-iot.json
 	$(INSTALL_DATA) ./files/iot.js $(1)/www/luci-static/resources/view/invizbox

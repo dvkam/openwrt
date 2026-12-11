@@ -12,3 +12,6 @@ the LAN or WAN. The access point also isolates wireless clients.
 Add devices to Home Assistant by IP address. This profile leaves
 broadcast and multicast discovery on their original networks. Test the
 firewall on the router before connecting smart-home devices.
+
+The IoT RPC entry point shares the network setup Rust executable and its
+UCI transaction lock. Install both packages from the same build.
