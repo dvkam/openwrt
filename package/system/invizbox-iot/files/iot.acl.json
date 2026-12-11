@@ -1,0 +1,7 @@
+{
+	"luci-app-invizbox-iot": {
+		"description": "Configure isolated InvizBox IoT Wi-Fi",
+		"read": { "uci": [ "wireless" ] },
+		"write": { "ubus": { "invizbox.iot": [ "apply" ] } }
+	}
+}
