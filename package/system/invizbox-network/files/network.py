@@ -171,6 +171,25 @@ def diagnostics():
     }
 
 
+def remove_open_defaults(radio):
+    config = command("uci", "show", "wireless")
+    require(config.returncode == 0, "Unable to inspect other access points.")
+    sections = {}
+    for entry in re.findall(r"^wireless\.([^=]+)=wifi-iface$", config.stdout, re.MULTILINE):
+        if entry == "invizbox_clear":
+            continue
+        def get(option):
+            return command("uci", "-q", "get", f"wireless.{entry}.{option}").stdout.strip()
+        if get("device") != radio or get("disabled") == "1" or get("mode") != "ap":
+            continue
+        if get("encryption") not in ("none", ""):
+            continue
+        require(entry == f"default_{radio}" and get("ssid") == "OpenWrt",
+                "Disable the other unsecured access point on this radio first.")
+        sections[entry] = ("wifi-iface", {"disabled": "1"})
+    return sections
+
+
 def clear_profile(radio, ssid, password):
     require(isinstance(radio, str) and re.fullmatch(r"[a-zA-Z0-9_]+", radio), "Select a wireless radio.")
     require(isinstance(ssid, str) and 1 <= len(ssid.encode()) <= 32 and ssid.isprintable(), "Invalid SSID.")
@@ -180,8 +199,9 @@ def clear_profile(radio, ssid, password):
     require(result.returncode == 0 and result.stdout.strip() == "wifi-device", "Unknown wireless radio.")
     options = {"device": radio, "mode": "ap", "network": "lan", "ssid": ssid,
                "encryption": "psk2", "key": password, "disabled": "0"}
-    checked_edits({"wireless": {"invizbox_clear": ("wifi-iface", options),
-                                radio: ("wifi-device", {"disabled": "0"})}},
+    changes = remove_open_defaults(radio)
+    changes.update({"invizbox_clear": ("wifi-iface", options), radio: ("wifi-device", {"disabled": "0"})})
+    checked_edits({"wireless": changes},
                   lambda: subprocess.run(["wifi", "reload"], check=True, timeout=12,
                                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
     return {"message": "Clear Wi-Fi is configured on the existing LAN."}
