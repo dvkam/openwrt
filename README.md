@@ -106,3 +106,35 @@ For a list of supported devices see the [OpenWrt Hardware Database](https://open
 ## License
 
 OpenWrt is licensed under GPL-2.0
+
+## InvizBox 2 port
+
+InvizBox published the original board support in its
+[OpenWrt fork](https://github.com/invizbox/openwrt/tree/b434a4a0b5c2e75448d7b68bff16477d86ca0d6d)
+and the [InvizBox firmware repository](https://github.com/invizbox/firmware).
+This port keeps InvizBox's device tree and DRAM settings and adapts the board
+to OpenWrt 25.12.6.
+
+The first build produces a RAM-boot FIT image and an InvizBox 2 U-Boot/SPL
+binary. The U-Boot binary is for off-device inspection and recovery
+development. This port disables sysupgrade for the InvizBox 2 until a
+board-specific upgrade can preserve the vendor eMMC layout and its private
+partition. The OpenWrt port does not include the vendor web interface or
+the fork's 4.4.1 networking fixes.
+
+To build the RAM image, use the normal OpenWrt build prerequisites and
+select the InvizBox 2 profile and RAM disk:
+
+    cat > .config <<'CONFIG'
+    CONFIG_TARGET_sunxi=y
+    CONFIG_TARGET_sunxi_cortexa7=y
+    CONFIG_TARGET_sunxi_cortexa7_DEVICE_invizbox_invizbox-2=y
+    CONFIG_TARGET_ROOTFS_INITRAMFS=y
+    # CONFIG_TARGET_ROOTFS_SQUASHFS is not set
+    CONFIG
+    make defconfig
+    make -j"$(nproc)"
+
+Check the image in bin/targets/sunxi/cortexa7. Hardware testing still needs
+to verify UART boot, LAN and WAN port assignment, Wi-Fi calibration, eMMC
+layout, and a recovery path.

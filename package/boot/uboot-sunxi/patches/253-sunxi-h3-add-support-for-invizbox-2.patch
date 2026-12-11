@@ -1,0 +1,87 @@
+Subject: sunxi: add InvizBox 2 U-Boot and SPL target
+
+Use the InvizBox H3 DRAM settings and eMMC wiring for the first
+RAM-boot build. The target does not install or update U-Boot on-device.
+
+--- a/arch/arm/dts/Makefile
++++ b/arch/arm/dts/Makefile
+@@ -672,6 +672,7 @@
+ 	sun8i-h3-bananapi-m2-plus-v1.2.dtb \
+ 	sun8i-h3-beelink-x2.dtb \
+ 	sun8i-h3-emlid-neutis-n5h3-devboard.dtb \
++	sun8i-h3-invizbox-2.dtb \
+ 	sun8i-h3-libretech-all-h3-cc.dtb \
+ 	sun8i-h3-mapleboard-mp130.dtb \
+ 	sun8i-h3-nanopi-duo2.dtb \
+--- /dev/null
++++ b/arch/arm/dts/sun8i-h3-invizbox-2.dts
+@@ -0,0 +1,53 @@
++// SPDX-License-Identifier: (GPL-2.0-or-later OR MIT)
++/*
++ * Based on the InvizBox 2 board description.
++ * Copyright (C) 2018 InvizBox
++ */
++
++/dts-v1/;
++#include "sun8i-h3.dtsi"
++#include "sunxi-common-regulators.dtsi"
++
++/ {
++	model = "InvizBox 2";
++	compatible = "invizbox,invizbox-2", "allwinner,sun8i-h3";
++
++	aliases {
++		serial0 = &uart0;
++	};
++
++	chosen {
++		stdout-path = "serial0:115200n8";
++	};
++};
++
++&mmc2 {
++	pinctrl-names = "default";
++	pinctrl-0 = <&mmc2_8bit_pins>;
++	vmmc-supply = <&reg_vcc3v3>;
++	vqmmc-supply = <&reg_vcc3v3>;
++	bus-width = <8>;
++	non-removable;
++	status = "okay";
++};
++
++&ehci0 {
++	status = "okay";
++};
++
++&ohci0 {
++	status = "okay";
++};
++
++&uart0 {
++	status = "okay";
++};
++
++&usb_otg {
++	dr_mode = "host";
++	status = "okay";
++};
++
++&usbphy {
++	status = "okay";
++};
+--- /dev/null
++++ b/configs/invizbox_2_defconfig
+@@ -0,0 +1,13 @@
++CONFIG_ARM=y
++CONFIG_ARCH_SUNXI=y
++CONFIG_FIT=y
++CONFIG_DEFAULT_DEVICE_TREE="sun8i-h3-invizbox-2"
++CONFIG_SPL=y
++CONFIG_MACH_SUN8I_H3=y
++CONFIG_DRAM_CLK=672
++CONFIG_DRAM_ZQ=3881979
++CONFIG_DRAM_ODT_EN=y
++CONFIG_MMC_SUNXI_SLOT_EXTRA=2
++# CONFIG_OF_UPSTREAM is not set
++CONFIG_USB_EHCI_HCD=y
++CONFIG_USB_OHCI_HCD=y

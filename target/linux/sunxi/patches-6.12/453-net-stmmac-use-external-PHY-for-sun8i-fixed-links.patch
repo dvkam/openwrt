@@ -1,0 +1,36 @@
+Subject: net: stmmac: sun8i: use the external path for fixed links
+
+A fixed RGMII link to the onboard switch has no MDIO PHY address.
+Select the external path without creating the internal PHY mux in
+that case. Release PHY resources only if mux setup ran. Based on Icenowy Zheng's fixed-link patch in invizbox/openwrt.
+
+--- a/drivers/net/ethernet/stmicro/stmmac/dwmac-sun8i.c
++++ b/drivers/net/ethernet/stmicro/stmmac/dwmac-sun8i.c
+@@ -947,7 +947,7 @@
+ 			 "Current syscon value is not the default %x (expect %x)\n",
+ 			 val, reg);
+ 
+-	if (gmac->variant->soc_has_internal_phy) {
++	if (gmac->variant->soc_has_internal_phy && !of_phy_is_fixed_link(node)) {
+ 		if (of_property_read_bool(node, "allwinner,leds-active-low"))
+ 			reg |= H3_EPHY_LED_POL;
+ 		else
+@@ -1265,7 +1265,8 @@
+ 	/* The mux must be registered after parent MDIO
+ 	 * so after stmmac_dvr_probe()
+ 	 */
+-	if (gmac->variant->soc_has_internal_phy) {
++	if (gmac->variant->soc_has_internal_phy &&
++	    !of_phy_is_fixed_link(dev->of_node)) {
+ 		ret = get_ephy_nodes(priv);
+ 		if (ret)
+ 			goto dwmac_remove;
+@@ -1304,7 +1305,7 @@
+ 	struct stmmac_priv *priv = netdev_priv(ndev);
+ 	struct sunxi_priv_data *gmac = priv->plat->bsp_priv;
+ 
+-	if (gmac->variant->soc_has_internal_phy) {
++	if (gmac->mux_handle) {
+ 		mdio_mux_uninit(gmac->mux_handle);
+ 		sun8i_dwmac_unpower_internal_phy(gmac);
+ 		reset_control_put(gmac->rst_ephy);

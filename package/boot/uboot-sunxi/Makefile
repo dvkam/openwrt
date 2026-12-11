@@ -140,6 +140,12 @@ define U-Boot/OLIMEX_A13_SOM
   BUILD_DEVICES:=olimex_a13-olinuxino
 endef
 
+define U-Boot/invizbox_2
+  BUILD_SUBTARGET:=cortexa7
+  NAME:=InvizBox 2
+  BUILD_DEVICES:=invizbox_invizbox-2
+endef
+
 define U-Boot/licheepi_nano
   BUILD_SUBTARGET:=arm926ejs
   NAME:=LicheePi Nano
@@ -429,6 +435,7 @@ UBOOT_TARGETS := \
 	Linksprite_pcDuino \
 	Linksprite_pcDuino3 \
 	Linksprite_pcDuino3_Nano \
+	invizbox_2 \
 	Lamobo_R1 \
 	nanopi_m1_plus \
 	zeropi \

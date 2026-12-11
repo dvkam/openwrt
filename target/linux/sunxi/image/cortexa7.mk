@@ -70,6 +70,23 @@ define Device/friendlyarm_zeropi
 endef
 TARGET_DEVICES += friendlyarm_zeropi
 
+define Device/invizbox_invizbox-2
+  DEVICE_VENDOR := InvizBox
+  DEVICE_MODEL := 2
+  SOC := sun8i-h3
+  DEVICE_PACKAGES := kmod-switch-rtl8367b swconfig \
+	kmod-brcmfmac invizbox-2-wifi-nvram \
+	cypress-firmware-4354-sdio cypress-firmware-4356-sdio \
+	kmod-rt2800-usb kmod-mt76x2u kmod-usb2 kmod-usb-ohci \
+	kmod-leds-gpio kmod-rtc-sunxi wpad-basic-mbedtls
+  # The vendor eMMC layout needs a board-specific upgrade path.
+  IMAGES :=
+  # The zImage is already compressed. Avoid U-Boot's decompression size limit.
+  KERNEL_INITRAMFS := kernel-bin | fit none $$(DTS_DIR)/$$(SUNXI_DTS).dtb
+  KERNEL_INITRAMFS_SUFFIX := .itb
+endef
+TARGET_DEVICES += invizbox_invizbox-2
+
 define Device/lamobo_lamobo-r1
   $(call Device/FitImageGzip)
   DEVICE_VENDOR := Lamobo
