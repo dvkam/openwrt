@@ -1,22 +1,21 @@
 'use strict';
 'require view';
 'require rpc';
-'require uci';
 
 const read = rpc.declare({object: 'invizbox.network', method: 'diagnostics'});
+const radios = rpc.declare({object: 'invizbox.network', method: 'radios'});
 const clear = rpc.declare({object: 'invizbox.network', method: 'clear', params: ['radio', 'ssid', 'password']});
 const stage = rpc.declare({object: 'invizbox.network', method: 'stage_vpn', params: ['kind', 'profile']});
 
 return view.extend({
 	load() {
-		return Promise.all([read(), uci.load('wireless')]);
+		return Promise.all([read(), radios()]);
 	},
 
-	render([health]) {
+	render([health, inventory]) {
 		const message = E('p', {role: 'status'});
-		const state = (enabled) => enabled ? _('Up') : _('Down');
-		const radio = E('select', {}, uci.sections('wireless', 'wifi-device').map(
-			(section) => E('option', {value: section['.name']}, section['.name'])));
+		const state = (enabled) => enabled == null ? _('Unknown') : (enabled ? _('Up') : _('Down'));
+		const radio = E('select', {}, (inventory.radios || []).map((name) => E('option', {value: name}, name)));
 		const ssid = E('input', {type: 'text', value: 'InvizBox Clear'});
 		const key = E('input', {type: 'password', autocomplete: 'new-password'});
 		const kind = E('select', {}, [E('option', {value: 'wireguard'}, 'WireGuard'),

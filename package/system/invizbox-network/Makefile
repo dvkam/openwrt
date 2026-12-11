@@ -21,6 +21,7 @@ define Package/invizbox-network/install
 	$(INSTALL_DIR) $(1)/usr/libexec/rpcd $(1)/usr/share/rpcd/acl.d \
 		$(1)/usr/share/luci/menu.d $(1)/www/luci-static/resources/view/invizbox
 	$(INSTALL_BIN) ./files/network.py $(1)/usr/libexec/rpcd/invizbox.network
+	$(INSTALL_DATA) ./files/invizbox_config.py $(1)/usr/libexec/invizbox_config.py
 	$(INSTALL_DATA) ./files/network.acl.json $(1)/usr/share/rpcd/acl.d/invizbox-network.json
 	$(INSTALL_DATA) ./files/network.menu.json $(1)/usr/share/luci/menu.d/invizbox-network.json
 	$(INSTALL_DATA) ./files/network.js $(1)/www/luci-static/resources/view/invizbox
