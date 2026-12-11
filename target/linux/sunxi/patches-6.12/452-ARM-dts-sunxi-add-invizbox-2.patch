@@ -2,6 +2,7 @@ Subject: ARM: dts: sunxi: add InvizBox 2
 
 Port the InvizBox 2 board description from invizbox/openwrt.
 Adapt the Realtek switch properties to the current swconfig binding.
+Drive PD6 high as the vendor U-Boot MACPWR setting did.
 
 --- a/arch/arm/boot/dts/allwinner/Makefile
 +++ b/arch/arm/boot/dts/allwinner/Makefile
@@ -15,7 +16,7 @@ Adapt the Realtek switch properties to the current swconfig binding.
  	sun8i-h3-nanopi-duo2.dtb \
 --- /dev/null
 +++ b/arch/arm/boot/dts/allwinner/sun8i-h3-invizbox-2.dts
-@@ -0,0 +1,168 @@
+@@ -0,0 +1,177 @@
 +// SPDX-License-Identifier: (GPL-2.0-or-later OR MIT)
 +
 +/*
@@ -170,6 +171,15 @@ Adapt the Realtek switch properties to the current swconfig binding.
 +
 +&ehci3 {
 +	status = "okay";
++};
++
++&pio {
++	ethernet-power-hog {
++		gpio-hog;
++		gpios = <3 6 GPIO_ACTIVE_HIGH>;
++		output-high;
++		line-name = "ethernet-power";
++	};
 +};
 +
 +&uart0 {
