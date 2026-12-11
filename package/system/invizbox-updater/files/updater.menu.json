@@ -1,0 +1,8 @@
+{
+	"admin/system/invizbox-update": {
+		"title": "InvizBox updates",
+		"order": 85,
+		"action": { "type": "view", "path": "invizbox/update" },
+		"depends": { "acl": [ "luci-app-invizbox-updater" ] }
+	}
+}
