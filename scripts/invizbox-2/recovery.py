@@ -6,6 +6,7 @@ from contextlib import contextmanager, ExitStack
 import gzip
 import hashlib
 import os
+import re
 from pathlib import Path
 import stat
 import struct
@@ -53,13 +54,15 @@ def extent(partition):
     return start * SECTOR, count * SECTOR
 
 
-def copy_backup(backup, output=None):
+def copy_backup(backup, expected_size, output=None):
     """Read to EOF to validate gzip integrity and hash the decompressed bytes."""
     digest = hashlib.sha256()
     size = 0
     while block := backup.read(CHUNK):
         digest.update(block)
         size += len(block)
+        if size > expected_size:
+            raise ValueError("Backup exceeds the captured length.")
         if output is not None:
             if block.count(0) == len(block):
                 output.seek(len(block), 1)
@@ -119,13 +122,16 @@ def main():
     parser.add_argument("--boot", type=Path, help="Candidate FAT partition image")
     parser.add_argument("--system", type=Path, help="Candidate SquashFS partition image")
     args = parser.parse_args()
+    start, length = extent(3)
+    if args.bytes < start + length or not re.fullmatch(r"[a-f0-9]{64}", args.sha256):
+        parser.error("Provide the original decompressed size and lowercase SHA-256.")
     if any((args.output, args.boot, args.system)) and not all((args.output, args.boot, args.system)):
         parser.error("--output, --boot, and --system must be used together")
     with ExitStack() as stack:
         backup = stack.enter_context(input_file(args.backup))
         verify_layout(backup)
         if args.output is None:
-            if copy_backup(backup) != (args.bytes, args.sha256):
+            if copy_backup(backup, args.bytes) != (args.bytes, args.sha256):
                 raise ValueError("Backup length or SHA-256 differs.")
             print("Backup layout, length, SHA-256 and Sunxi SPL header verified.")
             return
@@ -138,7 +144,7 @@ def main():
             staged = Path(directory) / "disk"
             with staged.open("xb") as output:
                 os.fchmod(output.fileno(), 0o600)
-                if copy_backup(backup, output) != (args.bytes, args.sha256):
+                if copy_backup(backup, args.bytes, output) != (args.bytes, args.sha256):
                     raise ValueError("Backup length or SHA-256 differs.")
                 replace_partition(output, 3, system, system_size)
                 replace_partition(output, 1, boot, boot_size)

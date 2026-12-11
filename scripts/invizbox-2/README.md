@@ -5,7 +5,7 @@ The stock capture and the rebuilt 4.4.1 image use a DOS partition table with
 is the 256 MiB private filesystem. Partition 3 is the 256 MiB system area.
 The Sunxi SPL starts at byte 8192 in the eMMC user area.
 
-Use recovery.py to verify a gzip or raw backup. Pass the original decompressed
+Use python3 recovery.py with Python 3.8 or newer to verify a gzip or raw backup. Pass the original decompressed
 byte count and SHA-256 from the capture log. Use the boot, system, and output
 options to rehearse replacing the two firmware partitions in a new file.
 The tool checks partition signatures and sizes. It accepts regular files
