@@ -1,0 +1,8 @@
+{
+	"admin/network/invizbox-iot": {
+		"title": "InvizBox smart home",
+		"order": 86,
+		"action": { "type": "view", "path": "invizbox/iot" },
+		"depends": { "acl": [ "luci-app-invizbox-iot" ] }
+	}
+}
