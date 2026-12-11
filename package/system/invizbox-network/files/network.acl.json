@@ -1,0 +1,7 @@
+{
+	"luci-app-invizbox-network": {
+		"description": "InvizBox network setup",
+		"read": { "ubus": { "invizbox.network": [ "diagnostics" ] }, "uci": [ "wireless" ] },
+		"write": { "ubus": { "invizbox.network": [ "clear", "stage_vpn" ] } }
+	}
+}
