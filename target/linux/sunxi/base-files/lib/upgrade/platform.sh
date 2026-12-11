@@ -1,6 +1,12 @@
 platform_check_image() {
 	local diskdev partdev diff
 
+	# The InvizBox 2 uses a vendor eMMC layout with a private partition.
+	if [ "$(board_name)" = "invizbox,invizbox-2" ]; then
+		echo "InvizBox 2 sysupgrade is unavailable for this port."
+		return 1
+	fi
+
 	export_bootdevice && export_partdevice diskdev 0 || {
 		echo "Unable to determine upgrade device"
 		return 1
@@ -37,6 +43,12 @@ platform_copy_config() {
 
 platform_do_upgrade() {
 	local diskdev partdev diff
+
+	# The InvizBox 2 uses a vendor eMMC layout with a private partition.
+	if [ "$(board_name)" = "invizbox,invizbox-2" ]; then
+		echo "InvizBox 2 sysupgrade is unavailable for this port."
+		return 1
+	fi
 
 	export_bootdevice && export_partdevice diskdev 0 || {
 		echo "Unable to determine upgrade device"
