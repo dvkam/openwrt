@@ -7,6 +7,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import stat
 import subprocess
 import sys
 import tempfile
@@ -21,7 +22,7 @@ INDEX = "invizbox-2-stable.json"
 KEY = Path("/etc/invizbox-update.pub")
 INSTALLED = Path("/etc/invizbox-release")
 BOARD_FILE = Path("/tmp/sysinfo/board_name")
-STATE = Path("/tmp/invizbox-updater")
+STATE = Path("/var/run/invizbox-updater")
 SYSUPGRADE = "/sbin/sysupgrade"
 INDEX_MAX = 8192
 IMAGE_MAX = 256 * 1024 * 1024
@@ -129,7 +130,11 @@ def run_update(operation, expected=None):
             raise ValueError("Downloaded firmware size or SHA-256 differs.")
         subprocess.run([SYSUPGRADE, "-T", path], check=True,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        subprocess.run([SYSUPGRADE, path], check=True, stdout=subprocess.DEVNULL)
+        # The stage2 process can read the image after the initiating process exits.
+        staged = STATE / "sysupgrade.bin"
+        path.replace(staged)
+        save_status({"state": "rebooting", "version": expected})
+        subprocess.run([SYSUPGRADE, staged], check=True, stdout=subprocess.DEVNULL)
         return {"state": "rebooting", "version": expected}
 
 
@@ -148,18 +153,30 @@ def save_status(result):
     Path(file.name).replace(STATE / "status.json")
 
 
-def launch_install(version):
-    version_parts(version)
+def start_worker(operation, version=None):
+    if operation == "install":
+        version_parts(version)
+    pending = {"state": "installing" if operation == "install" else "checking"}
     with install_lock() as lock:
-        save_status({"state": "installing", "version": version})
-        subprocess.Popen([sys.executable, __file__, "install-worker", version],
-                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                         stderr=subprocess.DEVNULL, start_new_session=True,
-                         pass_fds=(lock.fileno(),))
+        worker = [sys.executable, __file__, f"{operation}-worker"]
+        if version:
+            worker.append(version)
+        save_status(pending)
+        try:
+            subprocess.Popen(worker, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL, start_new_session=True,
+                             pass_fds=(lock.fileno(),))
+        except OSError:
+            save_status({"state": "error", "message": "Unable to start the update worker."})
+            raise
+    return pending
 
 
 def main():
     STATE.mkdir(mode=0o700, exist_ok=True)
+    metadata = STATE.lstat()
+    if not stat.S_ISDIR(metadata.st_mode) or metadata.st_uid != 0 or stat.S_IMODE(metadata.st_mode) != 0o700:
+        raise SystemExit("Updater needs a private runtime directory owned by root.")
     if len(sys.argv) < 2:
         raise SystemExit("Specify an update action.")
     command, *args = sys.argv[1:]
@@ -173,12 +190,20 @@ def main():
             time.sleep(CHECK_INTERVAL)
     if command == "status":
         status = STATE / "status.json"
-        print(status.read_text() if status.exists() else '{"state":"unknown"}')
+        result = json.loads(status.read_text()) if status.exists() else {"state": "unknown"}
+        if INSTALLED.is_file():
+            result["installed"] = INSTALLED.read_text().strip()
+        if result["state"] in ("checking", "installing"):
+            try:
+                with install_lock():
+                    result = {"state": "unknown", "installed": result.get("installed")}
+            except BlockingIOError:
+                pass
+        print(json.dumps(result))
         return
-    if command == "install":
+    if command in ("check", "install"):
         try:
-            launch_install(args[0] if args else None)
-            print('{"state":"installing"}')
+            print(json.dumps(start_worker(command, args[0] if args else None)))
         except BlockingIOError:
             print('{"state":"error","message":"Another update operation is running."}')
         except (OSError, ValueError) as error:
@@ -188,15 +213,10 @@ def main():
     if command == "install-worker":
         save_status(update_result("install", args[0]))
         return
-    if command != "check":
-        raise SystemExit("Unknown update action.")
-    try:
-        with install_lock():
-            result = update_result("check")
-            save_status(result)
-    except BlockingIOError:
-        result = {"state": "error", "message": "Another update operation is running."}
-    print(json.dumps(result))
+    if command == "check-worker":
+        save_status(update_result("check"))
+        return
+    raise SystemExit("Unknown update action.")
 
 
 if __name__ == "__main__":

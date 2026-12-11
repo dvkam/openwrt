@@ -14,6 +14,7 @@ return view.extend({
 
 	render(initial) {
 		const message = E('p', { 'role': 'status' });
+		const installed = E('p');
 		const apply = E('button', { 'class': 'cbi-button cbi-button-apply', 'disabled': true }, _('Install update'));
 		const refresh = E('button', { 'class': 'cbi-button' }, _('Check for updates'));
 		let candidate;
@@ -21,7 +22,9 @@ return view.extend({
 		let pollTimer;
 		const renderResult = (result) => {
 			clearTimeout(pollTimer);
-			if (result.state === 'installing') {
+			if (result.installed)
+				installed.textContent = _('Installed firmware: %s').format(result.installed);
+			if (result.state === 'installing' || result.state === 'checking') {
 				pollTimer = setTimeout(async () => {
 					try {
 						renderResult(await status());
@@ -36,6 +39,7 @@ return view.extend({
 				available: _('Update available: %s').format(result.version),
 				current: _('Your firmware is up to date.'),
 				installing: _('Verifying and installing firmware…'),
+				checking: _('Checking for updates…'),
 				rebooting: _('The router is rebooting.')
 			}[result.state] || _('Waiting for the first update check.'));
 		};
@@ -65,7 +69,7 @@ return view.extend({
 			]);
 		};
 		renderResult(initial);
-		return E('div', {}, [E('h2', {}, _('Firmware updates')), message, refresh, ' ', apply]);
+		return E('div', {}, [E('h2', {}, _('Firmware updates')), installed, message, refresh, ' ', apply]);
 	},
 
 	handleSave: null,

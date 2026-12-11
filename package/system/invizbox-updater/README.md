@@ -9,7 +9,8 @@ the OpenWrt upgrade preflight before handing the image to sysupgrade.
 The firmware build must provision the trusted usign public key at
 /etc/invizbox-update.pub and its stable tag at /etc/invizbox-release.
 Keep the signing key off the router. Run scripts/invizbox-2/sign-update.py
-with fwtool and usign on PATH after stable qualification. Upload the
+with fwtool and usign on PATH and pass the stable qualification record
+and its build commit. Upload the
 generated index and signature with the exact image to the stable GitHub
 release. Refresh the index before its 60-day expiry.
 
