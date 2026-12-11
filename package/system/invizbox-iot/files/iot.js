@@ -1,8 +1,8 @@
 'use strict';
 'require view';
 'require rpc';
-'require uci';
 
+const radios = rpc.declare({object: 'invizbox.iot', method: 'radios'});
 const apply = rpc.declare({
 	object: 'invizbox.iot',
 	method: 'apply',
@@ -11,12 +11,11 @@ const apply = rpc.declare({
 
 return view.extend({
 	load() {
-		return uci.load('wireless');
+		return radios();
 	},
 
-	render() {
-		const radio = E('select', {}, uci.sections('wireless', 'wifi-device').map(
-			(section) => E('option', {value: section['.name']}, section['.name'])));
+	render(inventory) {
+		const radio = E('select', {}, (inventory.radios || []).map((name) => E('option', {value: name}, name)));
 		const ssid = E('input', {type: 'text', value: 'InvizBox IoT'});
 		const password = E('input', {type: 'password', autocomplete: 'new-password'});
 		const subnet = E('input', {type: 'text', value: '10.77.0.1/24'});
@@ -44,7 +43,7 @@ return view.extend({
 		];
 		return E('div', {}, [
 			E('h2', {}, _('InvizBox smart home')),
-			E('p', {}, _('Only your Home Assistant host can initiate connections to this network.')),
+			E('p', {}, _('The firewall accepts connections from the Home Assistant LAN address.')),
 			...fields.map(([title, field]) => E('p', {}, E('label', {}, [title, ' ', field]))),
 			button, message
 		]);

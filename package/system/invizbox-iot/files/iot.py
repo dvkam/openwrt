@@ -5,10 +5,11 @@ import ipaddress
 import json
 from pathlib import Path
 import re
-import shlex
 import subprocess
 import sys
-import tempfile
+
+sys.path.insert(0, "/usr/libexec")
+from invizbox_config import checked_edits, radios
 
 NETWORK = "invizbox_iot"
 ZONE = "ib_iot"
@@ -38,7 +39,7 @@ def validate_network(subnet, controller, lan, other_networks=()):
 def render_sections(iot, ha, radio, ssid, password):
     return {
         "firewall": {
-            NETWORK: ("zone", {"name": ZONE, "network": NETWORK, "input": "REJECT",
+            NETWORK: ("zone", {"name": ZONE, "network": NETWORK, "device": "br-ib-iot", "input": "REJECT",
                                "output": "ACCEPT", "forward": "REJECT"}),
             "invizbox_iot_dhcp": ("rule", {"name": "InvizBox IoT DHCP", "family": "ipv4", "src": ZONE,
                                           "proto": "udp", "src_port": "68", "dest_port": "67", "target": "ACCEPT"}),
@@ -73,7 +74,7 @@ def uci(key):
     return call("uci", "-q", "get", key).stdout.strip()
 
 
-def validate_inventory(subnet):
+def validate_inventory():
     lan_address = uci("network.lan.ipaddr")
     lan_mask = uci("network.lan.netmask")
     require(bool(lan_address), "An IPv4 LAN interface is required.")
@@ -101,36 +102,29 @@ def apply_network(args):
     require(isinstance(ssid, str) and ssid.isprintable() and 1 <= len(ssid.encode()) <= 32, "Invalid SSID.")
     require(isinstance(password, str) and re.fullmatch(r"[ -~]{12,63}", password),
             "Use a Wi-Fi password of 12 to 63 printable characters.")
-    lan, other = validate_inventory(args.get("subnet"))
+    lan, other = validate_inventory()
     iot, ha = validate_network(args.get("subnet"), args.get("controller"), lan, other)
     config = render_sections(iot, ha, radio, ssid, password)
-    with tempfile.TemporaryDirectory() as directory:
-        entries = []
-        for package, sections in config.items():
-            for section, (kind, fields) in sections.items():
-                target = f"{package}.{section}"
-                require(uci(target) in ("", kind), "The IoT section name conflicts with an existing configuration.")
-                entries.append(f"set {target}={kind}")
-                entries.extend(f"set {target}.{key}={shlex.quote(value)}" for key, value in fields.items())
-        entries.extend(f"commit {package}" for package in config)
-        call("uci", "-P", directory, "batch", input="\n".join(entries) + "\n", check=True)
-    # Apply the restrictive zone before bringing up the new access point.
-    call("/etc/init.d/firewall", "reload", check=True)
-    call("ubus", "call", "network", "reload", check=True)
-    call("/etc/init.d/dnsmasq", "reload", check=True)
-    call("wifi", "reload", check=True)
+    def activate():
+        # Bind the restrictive rules to the bridge before reloading netifd.
+        call("/etc/init.d/firewall", "reload", check=True)
+        call("ubus", "call", "network", "reload", check=True)
+        call("/etc/init.d/dnsmasq", "reload", check=True)
+        call("wifi", "reload", check=True)
+
+    checked_edits(config, activate)
     return {"message": "Isolated Wi-Fi is configured. Use device IPs in Home Assistant."}
 
 
 def main():
     if sys.argv[1:] == ["list"]:
-        print(json.dumps({"apply": {name: "String" for name in
+        print(json.dumps({"radios": {}, "apply": {name: "String" for name in
                                     ("radio", "ssid", "password", "subnet", "controller")}}))
         return
-    if sys.argv[1:] != ["call", "apply"]:
+    if sys.argv[1:] not in (["call", "apply"], ["call", "radios"]):
         raise SystemExit(1)
     try:
-        result = apply_network(json.load(sys.stdin))
+        result = {"radios": radios()} if sys.argv[2] == "radios" else apply_network(json.load(sys.stdin))
     except ValueError as error:
         result = {"error": str(error)}
     except (OSError, KeyError, subprocess.SubprocessError):

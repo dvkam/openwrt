@@ -11,7 +11,7 @@ define Package/invizbox-iot
   SECTION:=net
   CATEGORY:=Network
   TITLE:=InvizBox isolated smart-home Wi-Fi
-  DEPENDS:=+python3 +rpcd +firewall4 +luci-base
+  DEPENDS:=+invizbox-network +firewall4
 endef
 
 define Build/Compile
