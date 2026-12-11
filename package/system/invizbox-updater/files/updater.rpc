@@ -1,0 +1,17 @@
+#!/bin/sh
+
+case "$1:$2" in
+	list:)
+		printf '%s\n' '{"status":{},"check":{},"install":{"version":"String"}}'
+		;;
+	call:status|call:check)
+		exec /usr/libexec/invizbox-updater "$2"
+		;;
+	call:install)
+		version="$(jsonfilter -e '@.version')" || exit 1
+		exec /usr/libexec/invizbox-updater install "$version"
+		;;
+	*)
+		exit 1
+		;;
+esac

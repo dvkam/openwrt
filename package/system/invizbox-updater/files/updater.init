@@ -1,0 +1,44 @@
+#!/bin/sh /etc/rc.common
+# SPDX-License-Identifier: GPL-2.0-only
+
+START=98
+STOP=10
+
+CRONTAB=/etc/crontabs/root
+ENTRY='23 */6 * * * /etc/init.d/invizbox-updater enabled && /usr/libexec/invizbox-updater check >/dev/null # invizbox-updater'
+
+set_schedule() {
+	local temporary
+	mkdir -p /etc/crontabs || return 1
+	temporary="$(mktemp /etc/crontabs/.invizbox-updater.XXXXXX)" || return 1
+	if [ -f "$CRONTAB" ]; then
+		awk '$0 !~ / # invizbox-updater$/ { print }' "$CRONTAB" > "$temporary" || {
+			rm -f "$temporary"
+			return 1
+		}
+	fi
+	if [ "$1" = start ]; then
+		printf '%s\n' "$ENTRY" >> "$temporary" || {
+			rm -f "$temporary"
+			return 1
+		}
+	fi
+	if cmp -s "$temporary" "$CRONTAB"; then
+		rm -f "$temporary"
+	else
+		mv -f "$temporary" "$CRONTAB" || {
+			rm -f "$temporary"
+			return 1
+		}
+		/etc/init.d/cron restart
+	fi
+}
+
+start() {
+	set_schedule start || return 1
+	/usr/libexec/invizbox-updater check >/dev/null
+}
+
+stop() {
+	[ ! -f "$CRONTAB" ] || set_schedule stop
+}

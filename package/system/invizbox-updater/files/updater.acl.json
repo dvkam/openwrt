@@ -1,0 +1,7 @@
+{
+	"luci-app-invizbox-updater": {
+		"description": "Check and install InvizBox firmware",
+		"read": { "ubus": { "invizbox.update": [ "status", "check" ] } },
+		"write": { "ubus": { "invizbox.update": [ "install" ] } }
+	}
+}
